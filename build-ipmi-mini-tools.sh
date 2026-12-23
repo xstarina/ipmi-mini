@@ -10,7 +10,10 @@ readonly KERNEL=6.1.0-35-amd64
 readonly JRE_ARCHIVE=jre-8u121-linux-x64.tar.gz
 readonly JRE_SHA256=30bf5fbac0cfbc9201cac1d6973dbc96e5f55043ab315eda8c7aeb23df4f2644
 readonly DEBIAN_ISO=debian-live-12.11.0-amd64-xfce.iso
-readonly FIREFOX_ARCHIVE=firefox-52.8.0esr.tar.bz2
+readonly FIREFOX_VERSION=52.8.0esr
+readonly FIREFOX_LOCALE=en-US
+# Mozilla uses the same archive name for every locale. Keep cached copies distinct.
+readonly FIREFOX_ARCHIVE=firefox-$FIREFOX_VERSION.$FIREFOX_LOCALE.tar.bz2
 readonly LIB_DIR=usr/lib/x86_64-linux-gnu
 readonly -a ICONS=(menu web jnlp java power restart)
 
@@ -107,7 +110,7 @@ download_file() {
 }
 
 fetch() {
-    local url=$1 hash=$2 file=$cache/${1##*/}
+    local url=$1 hash=$2 file=$cache/${3:-${1##*/}}
     if [[ ! -f $file ]]; then
         (( offline == 0 )) || die "Offline cache miss: $file"
         printf 'Downloading %s\n' "${file##*/}"
@@ -136,8 +139,8 @@ prepare_sources() {
     local hash path
     fetch "https://cdimage.debian.org/mirror/cdimage/archive/12.11.0-live/amd64/iso-hybrid/$DEBIAN_ISO" \
         ed3644332d10d8804d58f64e9fd9471bdfa71f60f2c2704f5c9d70531b070f69
-    fetch "https://archive.mozilla.org/pub/firefox/releases/52.8.0esr/linux-x86_64/ru/$FIREFOX_ARCHIVE" \
-        480a190a707408c0f45274f2cc7d5cf8ba51c2da251d50c41681f103fc5441cc
+    fetch "https://archive.mozilla.org/pub/firefox/releases/$FIREFOX_VERSION/linux-x86_64/$FIREFOX_LOCALE/firefox-$FIREFOX_VERSION.tar.bz2" \
+        107f5dd1c257f59a3890e64242d37051b919f49feeda3048ed5a1cb2791515f6 "$FIREFOX_ARCHIVE"
     while read -r hash path; do
         fetch "https://deb.debian.org/debian/pool/main/$path" "$hash"
         dpkg-deb -x "$cache/${path##*/}" packages

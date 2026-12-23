@@ -17,7 +17,7 @@ The project does not publish ISOs, software archives or caches. Before sharing a
 
 ## Firefox
 
-Local builds use [Firefox 52.8.0 ESR for Linux x86-64](https://archive.mozilla.org/pub/firefox/releases/52.8.0esr/linux-x86_64/ru/). Most Firefox code is covered by the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). See `about:license` in Firefox for additional components.
+Local builds use [Firefox 52.8.0 ESR for Linux x86-64 (en-US)](https://archive.mozilla.org/pub/firefox/releases/52.8.0esr/linux-x86_64/en-US/). Most Firefox code is covered by the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). See `about:license` in Firefox for additional components.
 
 [Mozilla's distribution policy](https://www.mozilla.org/en-US/foundation/trademarks/distribution-policy/) separately addresses software bearing Mozilla trademarks. Consider the age of this ESR version and the profile settings, including disabled automatic updates.
 

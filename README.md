@@ -14,7 +14,7 @@ IPMI Mini builds a bootable, RAM-only environment for legacy baseboard managemen
 | --- | --- |
 | Debian Live 12.11.0 amd64, Linux 6.1.0-35-amd64 | Selected files and drivers in an initramfs, BIOS boot with ISOLINUX |
 | X.Org, JWM, xterm | Window manager, launcher panel and terminal |
-| Firefox 52.8.0 ESR | BMC web interface and JNLP downloads. The pinned build has a Russian interface |
+| Firefox 52.8.0 ESR | BMC web interface and JNLP downloads. The interface is in US English (`en-US`) |
 | Oracle JRE 8u121 | Java Web Start, Java Control Panel and Java Cache Viewer |
 | open-vm-tools 12.2.0 | Guest information, power operations, time synchronization and display resizing |
 | IPv4, YAD and GTK 3 | DHCP on boot, optional static address and a live IPv4 button |
@@ -63,6 +63,8 @@ bash build-ipmi-mini-tools.sh "$HOME/Downloads/jre-8u121-linux-x64.tar.gz"
 The builder fetches Debian Live, Firefox and Debian packages, verifies hashes, assembles the filesystem, compresses it and checks the BIOS entry and 512 MiB limit. It prints the final path, size and SHA-256. The JRE is never downloaded by the script.
 
 ### Repeat or offline builds
+
+If your cache contains only the previous Russian Firefox archive, run the builder once without `--offline`. It stores the English build as `firefox-52.8.0esr.en-US.tar.bz2` alongside the original.
 
 Existing images are never overwritten. Choose a new filename and use a fully populated cache to build without network access.
 

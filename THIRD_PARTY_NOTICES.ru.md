@@ -1,6 +1,6 @@
 # IPMI Mini и сторонние компоненты
 
-[English](THIRD_PARTY_NOTICES.ru.md) · **Русский**
+[English](THIRD_PARTY_NOTICES.md) · **Русский**
 
 [Лицензия MIT](LICENSE) распространяется на собственный код IPMI Mini, конфигурации, документацию и значки панели. У программ, которые используются при сборке или попадают в локальный ISO, свои правообладатели и условия использования. MIT не предоставляет прав на их распространение или на чужие товарные знаки.
 
@@ -17,7 +17,7 @@
 
 ## Firefox
 
-Для локальной сборки используется [Firefox 52.8.0 ESR для Linux x86-64](https://archive.mozilla.org/pub/firefox/releases/52.8.0esr/linux-x86_64/ru/). Основная часть кода Firefox распространяется по [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). Сведения о других компонентах доступны в браузере через `about:license`.
+Для локальной сборки используется [Firefox 52.8.0 ESR для Linux x86-64 (en-US)](https://archive.mozilla.org/pub/firefox/releases/52.8.0esr/linux-x86_64/en-US/). Основная часть кода Firefox распространяется по [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). Сведения о других компонентах доступны в браузере через `about:license`.
 
 [Политика распространения Mozilla](https://www.mozilla.org/en-US/foundation/trademarks/distribution-policy/) отдельно регулирует передачу ПО с товарными знаками Mozilla. Для IPMI Mini существенны возраст версии ESR и настройки профиля, включая отключение автоматических обновлений.
 

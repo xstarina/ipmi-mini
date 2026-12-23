@@ -7,7 +7,7 @@ These instructions apply throughout the repository. Read [README.md](README.md),
 ## Scope and distribution
 
 - IPMI Mini is a disposable environment for legacy BMCs such as AMI MegaRAC SP with JViewer. Boot one BIOS ISO on ESXi 6.5 without a hard disk. Keep the system in RAM, discard changes on reboot and stay within 512 MiB. Avoid a full desktop or disk installer.
-- Keep Russian Firefox 52.8.0 ESR and Oracle JRE 8u121 pinned. Verify Java Web Start and JViewer before considering replacements. Use downloaded JNLP files. No embedded applet is required.
+- Keep Firefox 52.8.0 ESR (`en-US`) and Oracle JRE 8u121 pinned. Verify Java Web Start and JViewer before considering replacements. Use downloaded JNLP files. No embedded applet is required.
 - Use only an isolated management network. Preserve certificate checks. Start with an empty Java exception list. Never embed BMC addresses, subnets, trust patterns or a preconfigured trust profile. Operators add exact trusted sites in Java Control Panel.
 - Commit source, manifests, icons, documentation, license and ignore rules. Store ISOs and checksums under ignored `artifacts/`. Never commit dependency archives, caches, JNLPs, logs, credentials or session URLs. Use fictional test data. Keep ISO and dependency archives out of releases and CI uploads.
 - MIT covers original project materials. Review both READMEs and [third-party notices](THIRD_PARTY_NOTICES.md) when dependencies change. Keep the public history separate from older local branches and tags containing icons of unknown origin. Port changes in separate commits.
@@ -82,7 +82,7 @@ Expect `xrandr --output Virtual-1 --mode 1297x1186`. Expect no call for equal si
 - Run `bash -n`, ShellCheck when available and `sh -n` on guest scripts. Check the ISO size, BIOS entry, SHA-256 and absence of exception.sites.
 - Boot with BIOS, two vCPUs, 3 GB RAM, E1000E, DHCP and no hard disk. Unpacking failed with 1 GB. Use `qemu-system-x86_64 -m 3072 -smp 2 -nic user,model=e1000e,restrict=on -boot d -cdrom artifacts/IPMI-Mini-check.iso`.
 - Check both network form entry points, IPv4 and **No IPv4**, cancellation, invalid input, static IPv4, optional gateway and DNS, clearing fields, panel refresh, **Use DHCP** and DHCP after reboot.
-- Launch Firefox and Java Control Panel. Test Open JNLP and Ctrl+Alt+J with empty Downloads. Expect a message. Use a trusted BMC for real JViewer tests.
+- Check that Firefox starts with English menus and launch Java Control Panel. Test Open JNLP and Ctrl+Alt+J with empty Downloads. Expect a message. Use a trusted BMC for real JViewer tests.
 - In VMRC enable **Preferences → Display → VM Window Resize → Autofit Guest**. Use 32 MB video RAM. Test repeated resizing, manual mode, rollback and resuming autofit. QEMU cannot verify VMRC requests.
 - Limit JWM constrain to `^Java Control Panel$`. At 800×600 check the entire title, close button and bottom controls. Avoid affecting JViewer or other Java windows.
 - Preserve `<FocusModel>click</FocusModel>`. Type in a terminal over Firefox and move the pointer over Firefox. Input must stay in the terminal until clicking or using Alt+Tab.

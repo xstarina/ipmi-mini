@@ -1,46 +1,48 @@
-# IPMI Mini и сторонние компоненты
+# IPMI Mini and third-party software
 
-[Лицензия MIT](LICENSE) распространяется на собственный код IPMI Mini, конфигурации, документацию и значки панели. У программ, которые используются при сборке или попадают в локальный ISO, свои правообладатели и условия использования. MIT не предоставляет прав на их распространение или на чужие товарные знаки.
+**English** · [Русский](THIRD_PARTY_NOTICES.ru.md)
 
-## Что получает пользователь
+The [MIT license](LICENSE) covers IPMI Mini's own code, configuration, documentation and panel icons. Third-party software used to build or run the local ISO has separate copyright holders and terms. The project license grants no rights to distribute that software or use third-party trademarks.
 
-В репозитории есть сборщик, в том числе исходный код кнопки IPv4, гостевые скрипты и шесть значков. Oracle JRE пользователь получает отдельно. Debian Live, Firefox и пакеты Debian сборщик загружает из указанных в нём источников или берёт из локального кэша. JViewer и файлы JNLP поступают от конкретного BMC во время работы.
+## What the repository provides
 
-Проект не публикует ISO, архивы программ или кэш. Перед передачей собранного образа другим лицам отдельно проверьте условия всех включённых компонентов, требования к уведомлениям и предоставлению соответствующих исходных текстов. Этот перечень описывает основные зависимости и не заменяет комплект лицензий для распространения образа.
+The repository includes a builder, manifests, the IPv4 button source, guest scripts and six icons. Users obtain Oracle JRE separately. The builder downloads Debian Live, Firefox and Debian packages or reads them from the local cache. The BMC supplies JViewer and JNLP files at runtime.
 
-## Oracle Java и JViewer
+The project does not publish ISOs, software archives or caches. Before sharing an image, review each component's terms, including notice and corresponding source requirements. This overview of major dependencies is insufficient as a license bundle for image distribution.
 
-- **Oracle JRE 8u121**. Oracle относит этот выпуск к [архиву Java SE 8 под Binary Code License](https://www.oracle.com/java/technologies/javase/javase8-archive-downloads.html). Перед загрузкой и использованием проверьте применимые условия [Oracle BCL](https://www.oracle.com/downloads/licenses/binary-code-license.html), в том числе определение Programs и дополнительные условия C и D о распространении. Самостоятельная загрузка JRE не даёт автоматического разрешения на передачу образа с Java.
-- **JViewer и другие приложения BMC**. Их использование регулируется условиями поставщика соответствующего приложения. IPMI Mini запускает выбранный файл через Java Web Start.
+## Oracle Java and JViewer
+
+- Oracle lists **Oracle JRE 8u121** in the [Java SE 8 archive under the Binary Code License](https://www.oracle.com/java/technologies/javase/javase8-archive-downloads.html). Review the applicable [Oracle BCL](https://www.oracle.com/downloads/licenses/binary-code-license.html), including the definition of Programs and supplemental distribution terms C and D, before downloading or using it. Obtaining the JRE yourself does not automatically authorize distribution of an image containing Java.
+- **JViewer and other BMC applications** are subject to their vendors' terms. IPMI Mini launches the selected file through Java Web Start.
 
 ## Firefox
 
-Для локальной сборки используется [Firefox 52.8.0 ESR для Linux x86-64](https://archive.mozilla.org/pub/firefox/releases/52.8.0esr/linux-x86_64/ru/). Основная часть кода Firefox распространяется по [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). Сведения о других компонентах доступны в браузере через `about:license`.
+Local builds use [Firefox 52.8.0 ESR for Linux x86-64](https://archive.mozilla.org/pub/firefox/releases/52.8.0esr/linux-x86_64/ru/). Most Firefox code is covered by the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). See `about:license` in Firefox for additional components.
 
-[Политика распространения Mozilla](https://www.mozilla.org/en-US/foundation/trademarks/distribution-policy/) отдельно регулирует передачу ПО с товарными знаками Mozilla. Для IPMI Mini существенны возраст версии ESR и настройки профиля, включая отключение автоматических обновлений.
+[Mozilla's distribution policy](https://www.mozilla.org/en-US/foundation/trademarks/distribution-policy/) separately addresses software bearing Mozilla trademarks. Consider the age of this ESR version and the profile settings, including disabled automatic updates.
 
-## Debian и системные компоненты
+## Debian and system components
 
-Сборщик выбирает файлы из [Debian Live 12.11.0 amd64](https://cdimage.debian.org/mirror/cdimage/archive/12.11.0-live/amd64/iso-hybrid/) и отдельных пакетов. Точные имена, версии пакетов и SHA-256 указаны в [скрипте](build-ipmi-mini-tools.sh). У файлов из разных пакетов Debian нет единой лицензии.
+The builder selects files from [Debian Live 12.11.0 amd64](https://cdimage.debian.org/mirror/cdimage/archive/12.11.0-live/amd64/iso-hybrid/) and individual packages. See the [builder](build-ipmi-mini-tools.sh) and [package manifest](manifests/packages) for versions and SHA-256 digests. Licenses vary by package and file.
 
-| Компонент | Условия и источники |
+| Component | Terms and references |
 | --- | --- |
-| Ядро Linux 6.1 и модули | [Правила лицензирования ядра](https://docs.kernel.org/process/license-rules.html), GPL-2.0-only с исключением для системных вызовов. У отдельных файлов могут быть дополнительные условия |
-| BusyBox 1.37.0 | [GPL версии 2 и условия предоставления исходных текстов](https://busybox.net/license.html) |
-| ISOLINUX и SYSLINUX 6.04 | [Пакет syslinux](https://tracker.debian.org/pkg/syslinux), в том числе GPL-2.0-or-later и Expat |
-| JWM 2.4.3 | [Пакет jwm](https://tracker.debian.org/pkg/jwm). Основной код — Expat (MIT), файлы упаковки Debian — GPL-2.0-or-later |
-| YAD 0.40.0 | [Пакет yad](https://tracker.debian.org/pkg/yad). Основной код — GPL-3.0, для отдельных файлов указаны другие лицензии |
-| open-vm-tools 12.2.0 и плагины | [Пакет open-vm-tools](https://tracker.debian.org/pkg/open-vm-tools). В зависимости от файла применяются LGPL-2.1, GPL, BSD и другие условия |
-| X.Org, xterm, GTK 3, системные библиотеки, шрифты и темы | См. условия конкретных пакетов и файлов, в том числе [лицензии X.Org](https://www.x.org/releases/current/doc/xorg-docs/License.html) |
+| Linux 6.1 and modules | [Kernel licensing rules](https://docs.kernel.org/process/license-rules.html), GPL-2.0-only with the syscall exception. Individual files may have additional terms |
+| BusyBox 1.37.0 | [GPL version 2 and source availability](https://busybox.net/license.html) |
+| ISOLINUX and SYSLINUX 6.04 | [syslinux package](https://tracker.debian.org/pkg/syslinux), including GPL-2.0-or-later and Expat |
+| JWM 2.4.3 | [jwm package](https://tracker.debian.org/pkg/jwm). Main code under Expat (MIT), Debian packaging under GPL-2.0-or-later |
+| YAD 0.40.0 | [yad package](https://tracker.debian.org/pkg/yad). Main code under GPL-3.0, other licenses for some files |
+| open-vm-tools 12.2.0 and plugins | [open-vm-tools package](https://tracker.debian.org/pkg/open-vm-tools). LGPL-2.1, GPL, BSD and other terms depending on the file |
+| X.Org, xterm, GTK 3, libraries, fonts and themes | Check individual packages and files, including [X.Org licenses](https://www.x.org/releases/current/doc/xorg-docs/License.html) |
 
-В исходной системе Debian сведения о лицензиях и правообладателях находятся в `/usr/share/doc/<пакет>/copyright`. При проверке используйте пакеты нужной версии. Минимальный образ содержит лишь часть файлов Debian. Следующая команда выводит эти сведения для JWM из кэша сборщика.
+Debian provides copyright and licensing details in `/usr/share/doc/<package>/copyright`. Consult the matching package versions because the minimal image includes only selected files. To inspect JWM in the local cache, run
 
 ```bash
 dpkg-deb --fsys-tarfile cache/jwm_2.4.3-1_amd64.deb | tar -xOf - ./usr/share/doc/jwm/copyright
 ```
 
-## Значки и названия
+## Icons and names
 
-Шесть значков панели и меню созданы для IPMI Mini из геометрических фигур и линий. В сборщике перед каждым блоком PNG приведён исходный SVG. Значки можно воспроизвести с помощью `rsvg-convert`. При обычной сборке он не требуется. Глобус и регуляторы обозначают браузер и настройки Java, официальные логотипы для этих кнопок не используются.
+The six panel and menu icons were drawn for IPMI Mini using basic shapes and lines. [assets/icons](assets/icons/) contains the SVG sources and PNGs. You can regenerate them with `rsvg-convert`. Normal builds use the PNGs directly. A globe represents the browser and sliders represent Java settings. Neither button uses an official product logo.
 
-Значки в окнах и списке запущенных программ могут предоставляться самими приложениями. На них действуют условия соответствующих поставщиков. Названия сторонних продуктов используются для обозначения совместимости. Проект не заявляет об одобрении или поддержке со стороны их производителей.
+Applications may supply their own window and task list icons under their respective terms. Third-party product names identify compatibility. The project claims no endorsement or sponsorship by their owners.

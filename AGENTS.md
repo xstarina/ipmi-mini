@@ -1,50 +1,45 @@
-# IPMI Mini — контекст для Codex
+# IPMI Mini maintenance guide
 
-Этот файл действует на весь репозиторий. Перед изменениями прочитай [README.md](README.md), посмотри `git status --short` и найди нужный блок в [build-ipmi-mini-tools.sh](build-ipmi-mini-tools.sh). Если пользователь уже менял код, сохрани его правки. Отвечай и веди документацию на русском. Подписи панели и диалогов в версии 1.1.3 английские.
+**English** · [Русский](AGENTS.ru.md)
 
-## Задача и ограничения
+These instructions apply throughout the repository. Read [README.md](README.md), check `git status --short` and locate the relevant stage in [the builder](build-ipmi-mini-tools.sh) before editing. Preserve existing user changes. Reply in the user's language. Keep code comments, build output, panel labels and project dialogs in English. Update English documents and their Russian counterparts together.
 
-IPMI Mini — одноразовая рабочая среда для старых BMC, в частности AMI MegaRAC SP с консолью JViewer. ВМ загружается с одного ISO в BIOS-режиме ESXi 6.5 без HDD. Система живёт в RAM. После перезагрузки файлы, настройки и исключения исчезают.
+## Scope and distribution
 
-- Целевой размер ISO до 512 МиБ. Версия 1.1 занимает около 295 МиБ. Сохраняй минимальный состав без полноценного рабочего стола и установки на диск.
-- Firefox 52.8.0 ESR с русским интерфейсом и Oracle JRE 8u121 выбраны ради совместимости. Не обновляй их автоматически. При замене сначала проверь наличие Java Web Start и запуск JViewer. Сценарий использует скачанный JNLP, встроенный Java-апплет не требуется.
-- Используй только изолированную сеть управления. Не отключай проверки сертификатов. По прямому решению владельца список исключений Java при старте пуст. Не добавляй в ISO адреса, подсети, шаблоны доверия или готовый профиль. Оператор сам добавляет точный адрес доверенного BMC в Java Control Panel.
-- В Git хранятся скрипт, документация, `LICENSE`, `THIRD_PARTY_NOTICES.md` и `.gitignore`. Не публикуй ISO и архивы зависимостей в GitHub Releases или через CI. Весь каталог `/artifacts/` исключён из Git. Храни в нём ISO и файлы контрольных сумм. Не добавляй в Git ISO, архивы JRE и Firefox, кэш, файлы JNLP, журналы, учётные данные или ссылки с параметрами сессии. Для тестов используй вымышленные данные.
+- IPMI Mini is a disposable environment for legacy BMCs such as AMI MegaRAC SP with JViewer. Boot one BIOS ISO on ESXi 6.5 without a hard disk. Keep the system in RAM, discard changes on reboot and stay within 512 MiB. Avoid a full desktop or disk installer.
+- Keep Russian Firefox 52.8.0 ESR and Oracle JRE 8u121 pinned. Verify Java Web Start and JViewer before considering replacements. Use downloaded JNLP files. No embedded applet is required.
+- Use only an isolated management network. Preserve certificate checks. Start with an empty Java exception list. Never embed BMC addresses, subnets, trust patterns or a preconfigured trust profile. Operators add exact trusted sites in Java Control Panel.
+- Commit source, manifests, icons, documentation, license and ignore rules. Store ISOs and checksums under ignored `artifacts/`. Never commit dependency archives, caches, JNLPs, logs, credentials or session URLs. Use fictional test data. Keep ISO and dependency archives out of releases and CI uploads.
+- MIT covers original project materials. Review both READMEs and [third-party notices](THIRD_PARTY_NOTICES.md) when dependencies change. Keep the public history separate from older local branches and tags containing icons of unknown origin. Port changes in separate commits.
+- Keep the six SVG and PNG pairs in [assets/icons](assets/icons/) synchronized. For example, run `rsvg-convert assets/icons/menu.svg -o assets/icons/menu.png` after editing the SVG. Normal builds use the PNGs directly. Avoid vendor logos or artwork of uncertain origin.
 
-## Публикация исходников
+## Where to make changes
 
-- Условия MIT относятся к собственным материалам проекта. При смене сторонних зависимостей сверяй `THIRD_PARTY_NOTICES.md` и README с фактическим составом.
-- У всех шести встроенных значков есть SVG в комментариях сборщика. Сохраняй исходники и PNG согласованными. Не добавляй логотипы или изображения с неизвестными правами.
-- Публичная история начинается с версии с проверяемыми SVG. Не объединяй её со старой локальной историей, содержащей PNG без сведений об источнике. Переноси новые изменения отдельными коммитами без старых веток и тегов.
+Bash extracts selected files from Debian Live 12.11.0 amd64, packages and archives, generates guest scripts and configuration, packs the initramfs with cpio and pigz and creates an ISOLINUX ISO with xorriso. The temporary directory is removed on exit. Edit the sources and preserve quoted `<<'GUEST_FILE'` delimiters so guest variables expand inside the VM.
 
-## Где менять код
-
-Сборщик на Bash создаёт корневую систему из выбранных файлов Debian Live 12.11.0 amd64, модулей ядра 6.1.0-35-amd64, пакетов и архивов. Он генерирует конфигурации и гостевые скрипты внутри блоков heredoc, упаковывает initramfs через cpio и pigz, затем создаёт ISO с ISOLINUX через xorriso. Временный каталог удаляется при выходе. Правь исходный сборщик. Сохраняй кавычки в `<<'GUEST_FILE'`, чтобы переменные гостя раскрывались при загрузке ВМ.
-
-| Что искать в сборщике | За что отвечает |
+| Location | Responsibility |
 | --- | --- |
-| `verify`, `fetch`, перечни файлов и модулей | Загрузка и SHA-256, зависимости, ссылки, порядок загрузки драйверов. При смене ядра согласуй vmlinuz, модули и пути |
-| `root/init`, `dhcp-hook`, `isolinux.cfg` | BusyBox, запуск устройств, DHCP, VMware Tools, Xorg и графической сессии пользователя ipmi |
-| `root/home/ipmi/.jwmrc`, `root/usr/share/ipmi` | Панель JWM, встроенные PNG, меню и клавиши. Сохраняй отдельные кнопки со значками и промежутками |
-| `ipmi-networkd`, `/run/ipmi-net/request`, `dhcp-hook` | Служба root, проверка параметров, управление процессом udhcpc, адресом, маршрутом и DNS |
-| `ipmi-network`, `yad` | Форма GTK 3 от пользователя ipmi, подтверждение, отправка запроса через FIFO и вывод результата |
-| `ipmi-address.c`, `PANEL`, `Swallow` | Сборка кнопки IPv4 на C и её размещение в JWM слева от часов |
-| `ipmi-firefox`, `latest`, `ipmi-jnlp` | Firefox, выбор самого свежего JNLP из ~/Downloads, запуск javaws с обязательным для этой сборки флагом -verbose и выводом в ~/java.log |
-| `session`, `ipmi-resize`, `ipmi-display` | Автоподстройка VMRC, ручной выбор и откат режима |
-| `ipmi-power`, `/run/ipmi-power`, `root/usr/sbin/shutdown` | Диалог и передача двух фиксированных действий через FIFO. Не исполняй произвольный текст от пользователя с правами root |
+| `verify`, `fetch`, `manifests/packages` | Downloads, SHA-256 and Debian pool paths |
+| `manifests/files`, `libraries`, `modules` | SquashFS paths and destination/source pairs for libraries and modules. Numbered modules determine load order. Keep kernel 6.1.0-35-amd64, vmlinuz and module paths in sync |
+| `root/init`, `dhcp-hook`, `write_boot_menu` | BusyBox, devices, DHCP, VMware Tools, Xorg and the ipmi session |
+| `.jwmrc`, `install_panel`, [src/ipmi-address.c](src/ipmi-address.c) | JWM buttons, icons, spacing, menus, shortcuts and the GTK 3 IPv4 button left of the clock |
+| `ipmi-networkd`, `/run/ipmi-net/request`, `ipmi-network` | Privileged network service and unprivileged YAD form |
+| `ipmi-firefox`, `latest`, `ipmi-jnlp` | Firefox, newest JNLP in `~/Downloads`, required `javaws -verbose` and `~/java.log` |
+| `session`, `ipmi-resize`, `ipmi-display` | VMRC resizing, manual modes and rollback |
+| `ipmi-power`, `/run/ipmi-power`, `root/usr/sbin/shutdown` | Confirm two fixed power actions via FIFO. Never execute arbitrary input as root |
 
-В госте `/init` использует BusyBox sh, а `/bin/sh` указывает на dash. Большинство консольных команд предоставляет BusyBox. Проверяй наличие каждой новой команды и её параметров, библиотек и символических ссылок. Не рассчитывай на Bash, apt или запущенный systemd в госте.
+Guest `/init` runs BusyBox sh. Guest `/bin/sh` points to dash. BusyBox supplies most commands. Check options, libraries and symlinks for each addition. Do not rely on Bash, apt or a running systemd.
 
-## Сеть в 1.1
+## Networking
 
-- После загрузки всегда запускай DHCP. Для одного адаптера `init` передаёт имя интерфейса службе `ipmi-networkd`. При нескольких адаптерах сохраняй DHCP на каждом, без ручной смены общего маршрута и DNS.
-- Кнопка `ipmi-address` через `getifaddrs` раз в две секунды показывает первый IPv4 поднятого интерфейса, кроме петлевого, или **No IPv4**. Сохраняй совпадение имени приложения с `Swallow name` в JWM. Нажатие и **IPMI → Network settings...** запускают один и тот же `ipmi-network`.
-- Не запускай форму с правами root. Служба принимает только `dhcp` или `static IPv4/префикс шлюз DNS`. Для пустого шлюза и DNS используется `-`. Проверяй запрос на стороне службы до изменения сети. Не передавай имя интерфейса из формы и не исполняй текст из FIFO.
-- Перед назначением адреса останови свой процесс udhcpc и дождись завершения его обработчика. Ошибка ввода должна сохранить текущую сеть и вернуть форму с пояснением. При системной ошибке применения перезапускай DHCP. Согласуй префикс ответа `retry ` и файлы `serial`, `result`, `mode` с клиентом.
+- Start DHCP on boot. For a single adapter, init passes the interface name to ipmi-networkd. With multiple adapters keep DHCP on each and disable manual changes to shared routes and DNS.
+- Every two seconds ipmi-address uses getifaddrs to show the first IPv4 address on an active non-loopback interface or **No IPv4**. Match the JWM Swallow name. Clicking the address and choosing **IPMI → Network settings...** must launch the same form.
+- Run the form as ipmi. Validate requests in the service before making changes. Accept only `dhcp` or `static IPv4/prefix gateway DNS`, with `-` for omitted fields. Never take the interface name from the form or execute FIFO contents.
+- Stop the managed udhcpc and wait for its hook before assigning addresses. Preserve connectivity on invalid input and reopen the form with an explanation. Restart DHCP on system failures. Keep the `retry ` prefix and serial, result and mode files consistent with the client.
 
-## Как собрать
+## Build
 
-Запускай из корня проекта обычным пользователем на Linux amd64. Для выпуска 1.1 использован Debian 12 amd64. Для компиляции `ipmi-address.c` нужны `gcc`, `pkg-config` и `libgtk-3-dev`. В ISO копируй только готовый исполняемый файл кнопки. Для автономной сборки с кэшем версии 1.0 сначала добавь пакет YAD стандартной сборкой с сетью и проверкой SHA-256. Для полной сборки нужны около 10 ГиБ свободного места и зависимости из README. Пользователь предоставляет оригинальный `jre-8u121-linux-x64.tar.gz`. Архив не входит в Git. Если его нет, выполни доступные проверки и явно укажи, что полная сборка не проводилась. Не обходи проверку хеша.
+Use the complete checkout as a regular Linux amd64 user. Release 1.1 used Debian 12 amd64. Allow about 10 GiB and install the README dependencies. Compile the button with GCC, pkg-config and libgtk-3-dev. Include only its executable. Populate a 1.0 cache with YAD through a normal verified online build before working offline. The user supplies the original Oracle archive. If missing, run available checks and report that the build was skipped. Never bypass hash verification.
 
 ```bash
 bash -n build-ipmi-mini-tools.sh
@@ -52,7 +47,7 @@ bash build-ipmi-mini-tools.sh --help
 bash build-ipmi-mini-tools.sh ./jre-8u121-linux-x64.tar.gz
 ```
 
-По умолчанию получается `artifacts/IPMI-Mini-1.1.3.iso`. Для повторной сборки с заполненным кэшем задай другое имя.
+The default output is `artifacts/IPMI-Mini-1.1.3.iso`. For another build with a populated cache, use a unique filename.
 
 ```bash
 OUTPUT=IPMI-Mini-check.iso bash build-ipmi-mini-tools.sh --offline ./jre-8u121-linux-x64.tar.gz
@@ -60,18 +55,18 @@ sha256sum artifacts/IPMI-Mini-check.iso
 xorriso -indev artifacts/IPMI-Mini-check.iso -report_el_torito plain
 ```
 
-`CACHE_DIR` по умолчанию равен `./cache`. Сборщик сам создаёт `artifacts/`. В `OUTPUT` допустимо только имя ISO без пути. Сборщик отказывается перезаписывать файл. При работе только с документацией пересборка ISO не нужна.
+JRE, cache (default `./cache`) and artifacts paths resolve from the working directory. OUTPUT accepts a filename only. Existing images are protected. Documentation-only edits require no rebuild.
 
-## Регрессия, которую важно не вернуть
+## Preserve display resizing
 
-Автоподстройка подтверждена владельцем в VMRC на ESXi 6.5 для сборки Autofit. В 1.1 сохранён тот же обработчик. Увеличение видеопамяти с 4 до 32 МБ расширило перечень режимов. Для автоматической смены понадобилось ещё исправить разбор XRandR.
+The owner verified Autofit in VMRC on ESXi 6.5 with the Autofit build. Version 1.1 kept that handler. Increasing video RAM from 4 to 32 MB enabled more modes. Automatic switching also required correcting the XRandR parser.
 
-1. В обычном режиме Enter и в `esxi65` системный vmtoolsd принимает запрос через resolutionKMS. Драйвер vmwgfx сообщает новый режим через DRM. В Xorg используется modesetting. JWM не управляет этим сам, поэтому `ipmi-resize` опрашивает XRandR раз в секунду.
-2. Пользовательский `vmtoolsd -n vmusr` с resolutionSet запускается только в запасном режиме `x11`. Не включай оба обработчика одновременно. В режиме `vesa` автоподстройка не предусмотрена. Режим `esxi65` меняет сообщаемый тип ОС на Other Linux (64-bit). Фактическая система остаётся Debian 12.
-3. При смене размера текущий режим может исчезнуть из списка. Ищи текущую геометрию в строке подключённого выхода даже при отсутствии звёздочки. Предпочтительный режим отмечен плюсом в строке частот. Плюсы в координатах и в `+VSync` имеют другое значение.
-4. Обрабатывай один подключённый дисплей. Для неизменной пары размеров допускается до трёх попыток. Файл `~/.manual-display` приостанавливает автонастройку. Выбор **Preferred mode → Keep** возвращает её. Ручная смена без подтверждения откатывается через 15 секунд.
+1. In default and esxi65 modes, system vmtoolsd uses resolutionKMS. vmwgfx signals modes via DRM. Xorg uses modesetting. The ipmi-resize script polls XRandR once a second because JWM does not handle this itself.
+2. Run user `vmtoolsd -n vmusr` with resolutionSet only in x11 fallback mode. Never enable both handlers together. VESA has no autofit. The esxi65 mode reports Other Linux (64-bit) while running Debian 12.
+3. Read geometry from the connected output line even if the current mode disappears or lacks an asterisk. Only a plus on the refresh rate marks a preferred mode. Ignore coordinate signs and +VSync.
+4. Handle one connected output. Try at most three times for an unchanged size pair. Suspend on `~/.manual-display`. **Preferred mode → Keep** resumes automation. Revert unconfirmed changes after 15 seconds.
 
-Минимальный пример для теста с подменой вывода `xrandr --query`:
+Mock `xrandr --query` with this sample.
 
 ```text
 Virtual-1 connected primary 1280x800+0+0 (normal left inverted right x axis y axis) 0mm x 0mm
@@ -80,45 +75,41 @@ Virtual-2 disconnected
   1280x800 (0x4f) 81.510MHz -HSync +VSync
 ```
 
-Ожидается вызов `xrandr --output Virtual-1 --mode 1297x1186`. При совпадении размеров, ручной блокировке или двух подключённых выходах вызова быть не должно. В финальной версии убраны пункт Display diagnostics, отладочный вывод VMware Tools и журналы автоподстройки. Не ссылайся на них как на доступные средства проверки.
+Expect `xrandr --output Virtual-1 --mode 1297x1186`. Expect no call for equal sizes, manual lock or two connected outputs. Display diagnostics, VMware Tools debug output and resize logs were removed.
 
-## Проверки перед выпуском
+## Release checks
 
-- Для скрипта выполни `bash -n` и при наличии `shellcheck build-ipmi-mini-tools.sh`. Убедись, что встроенные гостевые скрипты проходят `sh -n`. Проверь размер, загрузочную запись BIOS, отсутствие exception.sites и SHA-256 результата.
-- Для загрузочного теста используй 2 vCPU, 3 ГБ RAM, BIOS, E1000E с DHCP и CD/DVD без HDD. При 1 ГБ наблюдался сбой распаковки initramfs. Для примера локального запуска подойдёт `qemu-system-x86_64 -m 3072 -smp 2 -nic user,model=e1000e,restrict=on -boot d -cdrom artifacts/IPMI-Mini-check.iso`.
-- С одним E1000E проверь указанный на панели IPv4 и открытие формы из меню и по нажатию на адрес. Без DHCPv4 проверь кнопку **No IPv4**. Проверь отмену, неверный адрес, статический IPv4 со шлюзом и DNS, очистку необязательных полей, обновление кнопки и **Use DHCP**. После перезагрузки ожидается DHCP.
-- Проверь запуск Firefox, Java Control Panel, Open JNLP и Ctrl+Alt+J. С пустой папкой Downloads должно появиться сообщение. Проверяй реальный JViewer только с доверенным BMC.
-- В VMRC выбери **Preferences → Display → VM Window Resize → Autofit Guest**. С 32 МБ видеопамяти несколько раз измени размер окна, проверь ручной выбор, откат и возврат в автоматический режим. Проверка QEMU не подтверждает передачу запросов от VMRC.
-- В JWM сохраняй `constrain` для точного заголовка `^Java Control Panel$`. При 800×600 проверь, что целиком видны заголовок, кнопка закрытия и нижний ряд кнопок. Не распространяй правило на все окна Java или JViewer.
-- Сохраняй `<FocusModel>click</FocusModel>` в `.jwmrc`. Открой терминал поверх Firefox, начни ввод, переведи указатель на Firefox без щелчка и продолжи ввод. Текст должен оставаться в терминале. Проверь переключение по щелчку и через Alt+Tab.
-- Сравнивай `restart.png` и `power.png` рядом в меню JWM. Оба рисунка занимают 22×22 пикселя по центру прозрачного холста 32×32. Поля по 5 пикселей, толщина линии 2,2 пикселя. Исходные SVG-пути указаны в комментариях сборщика над блоками PNG.
-- Справа от часов проверь Restart и Shut down. Enter по умолчанию, закрытие диалога и тайм-аут 30 секунд должны отменять действие. Подтверждение относится только к гостевой IPMI Mini. Проверяй на тестовой ВМ без активных сеансов.
-- Для нового выпуска согласуй имя ISO в сборщике и README, обнови инструкции и перечисли фактические проверки. Различай результаты QEMU, имитацию XRandR и подтверждение на ESXi.
+- Run `bash -n`, ShellCheck when available and `sh -n` on guest scripts. Check the ISO size, BIOS entry, SHA-256 and absence of exception.sites.
+- Boot with BIOS, two vCPUs, 3 GB RAM, E1000E, DHCP and no hard disk. Unpacking failed with 1 GB. Use `qemu-system-x86_64 -m 3072 -smp 2 -nic user,model=e1000e,restrict=on -boot d -cdrom artifacts/IPMI-Mini-check.iso`.
+- Check both network form entry points, IPv4 and **No IPv4**, cancellation, invalid input, static IPv4, optional gateway and DNS, clearing fields, panel refresh, **Use DHCP** and DHCP after reboot.
+- Launch Firefox and Java Control Panel. Test Open JNLP and Ctrl+Alt+J with empty Downloads. Expect a message. Use a trusted BMC for real JViewer tests.
+- In VMRC enable **Preferences → Display → VM Window Resize → Autofit Guest**. Use 32 MB video RAM. Test repeated resizing, manual mode, rollback and resuming autofit. QEMU cannot verify VMRC requests.
+- Limit JWM constrain to `^Java Control Panel$`. At 800×600 check the entire title, close button and bottom controls. Avoid affecting JViewer or other Java windows.
+- Preserve `<FocusModel>click</FocusModel>`. Type in a terminal over Firefox and move the pointer over Firefox. Input must stay in the terminal until clicking or using Alt+Tab.
+- Compare restart.png and power.png in JWM. Each drawing occupies 22×22 pixels centered on a transparent 32×32 canvas with 5 px margins and a 2.2 px stroke.
+- Test Restart and Shut down right of the clock in an idle test VM. Enter, closing the dialog and a 30-second timeout must cancel. Confirmation affects only the guest.
+- Match ISO names across the builder and both READMEs. Report actual tests separately for QEMU, mocked XRandR and ESXi.
 
-## Архив локальных проверок
+## Historical local builds
 
-Ниже приведены результаты до подготовки исходников к публикации и замены четырёх значков панели. Указанные ISO и их контрольные суммы не поставляются с проектом.
+These checks predate preparation for publication and replacement of four icons. Images and digests are not shipped. Timestamps may change hashes on rebuilds.
 
-## Контрольная точка 1.0
+### IPMI-Mini-1.0.iso
 
-Выпущенный `IPMI-Mini-1.0.iso` занимает 309 248 000 байт. SHA-256 оригинала — `2e6d930a0ae3cd9f3203d8af272c9b1841520162ef67cf16eeda5f90d04058ac`. При новой сборке хеш может отличаться из-за временных меток. В QEMU проверены загрузка 1.0 без HDD, панель, отмена, перезагрузка и выключение. Полную проверку финальной версии на ESXi отдельно не фиксировали.
+309,248,000 bytes, SHA-256 `2e6d930a0ae3cd9f3203d8af272c9b1841520162ef67cf16eeda5f90d04058ac`. Diskless boot, panel, cancellation, restart and shutdown passed in QEMU. No separate final ESXi record.
 
-## Контрольная точка 1.1
+### artifacts/IPMI-Mini-1.1.iso
 
-Финальный `artifacts/IPMI-Mini-1.1.iso` занимает 309 321 728 байт. SHA-256 оригинала — `98462ec7787ad537ef3849f3f58148efa93fdf35bdbc8782091058e9b0763604`. Сборка выполнена в Debian 12 amd64 обычным пользователем с `--offline` и заполненным кэшем. При ошибке `Too many open files` в unsquashfs проверь лимит открытых файлов. В тестовой среде помогло повышение мягкого лимита с 1024 до 8192.
+309,321,728 bytes, SHA-256 `98462ec7787ad537ef3849f3f58148efa93fdf35bdbc8782091058e9b0763604`. Built offline on Debian 12 amd64 as a regular user. Raising the open file limit from 1024 to 8192 resolved an unsquashfs error. Preserve the original .iso.sha256 alongside the image. Earlier test images are in artifacts/previous/. Syntax, ShellCheck, BIOS, size, hash, empty exception list, repeat build and overwrite protection passed. QEMU covered DHCP and missing DHCP, network settings, reboot reset, Firefox, Java settings, both empty-download launch paths and power actions. Five mocked XRandR cases passed. No final ESXi or live JViewer test.
 
-Файлы выпуска — `artifacts/IPMI-Mini-1.1.iso` и `artifacts/IPMI-Mini-1.1.iso.sha256`. Предыдущие тестовые образы хранятся локально в `artifacts/previous/`. При повторной сборке под новым именем не заменяй контрольную сумму выпущенного ISO.
+### artifacts/IPMI-Mini-1.1.1.iso
 
-Проверены синтаксис, ShellCheck, запись BIOS, размер, SHA-256, отсутствие `exception.sites`, повторная сборка в `artifacts/` и защита от перезаписи. В QEMU проверены загрузка без HDD с DHCPv4 и без него, кнопка IPv4 и форма, статический адрес, шлюз, DNS, сброс сети при перезагрузке, Firefox, Java Control Panel, оба способа запуска JNLP с пустой папкой Downloads, отмена действий питания, перезагрузка и выключение. Пять сценариев XRandR проверены подменой вывода. Финальный образ 1.1 на ESXi и с реальным JViewer не проверяли.
+309,319,680 bytes, SHA-256 `87e203cae4652a379272024ea14140efecb17bb9e3256b06e83935e6a0cfb241`. Reproduced hover focus loss in 1.1. Verified click focus, Alt+Tab, the replacement Restart icon and cancellation in QEMU. No ESXi test.
 
-## Контрольная точка 1.1.1
+### artifacts/IPMI-Mini-1.1.2.iso
 
-`artifacts/IPMI-Mini-1.1.1.iso` занимает 309 319 680 байт. SHA-256 — `87e203cae4652a379272024ea14140efecb17bb9e3256b06e83935e6a0cfb241`. В JWM задан фокус по щелчку, заменён встроенный PNG для Restart. В QEMU воспроизведена потеря фокуса в 1.1 и проверены сохранение ввода при наведении в 1.1.1, переключение по щелчку и Alt+Tab, значок Restart и отмена перезагрузки. На ESXi сборку 1.1.1 не проверяли.
+309,319,680 bytes, SHA-256 `b15a6302cd3f115e780953f3f6e95beb5ed3c2a1ef37d14b1d9e4246847b70f5`. Checked both PNG dimensions and the QEMU menu. Local screenshot in artifacts/IPMI-Mini-1.1.2-menu.png. No ESXi test.
 
-## Контрольная точка 1.1.2
+### artifacts/IPMI-Mini-1.1.3.iso
 
-`artifacts/IPMI-Mini-1.1.2.iso` занимает 309 319 680 байт. SHA-256 — `b15a6302cd3f115e780953f3f6e95beb5ed3c2a1ef37d14b1d9e4246847b70f5`. Проверены размеры обоих встроенных PNG и вид меню в QEMU. Снимок для сравнения хранится локально в `artifacts/IPMI-Mini-1.1.2-menu.png`. Проверка на ESXi не проводилась.
-
-## Контрольная точка 1.1.3
-
-`artifacts/IPMI-Mini-1.1.3.iso` занимает 309 319 680 байт. SHA-256 — `655df04b02445431a75f7b8d8140c94afc106ca2f2c0d895d1ae9495035b9b3a`. В QEMU проверено положение Java Control Panel при 800×600, 1024×768 и 1280×800. Снимок заголовка — `artifacts/IPMI-Mini-1.1.3-java.png`. На ESXi сборку не проверяли.
+309,319,680 bytes, SHA-256 `655df04b02445431a75f7b8d8140c94afc106ca2f2c0d895d1ae9495035b9b3a`. Checked Java Control Panel positioning at 800×600, 1024×768 and 1280×800 in QEMU. Local screenshot in artifacts/IPMI-Mini-1.1.3-java.png. No ESXi test.

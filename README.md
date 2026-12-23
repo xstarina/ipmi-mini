@@ -1,230 +1,187 @@
 # IPMI Mini 1.1.3
 
-Загрузочный Live ISO для работы со старыми BMC, у которых удалённая KVM-консоль запускается через Java Web Start. Типичный пример — AMI MegaRAC SP с JViewer. Виртуальная машина загружается с CD/DVD и работает из оперативной памяти без установки на диск.
+**English** · [Русский](README.ru.md)
 
-**Проект публикуется только в исходном виде.** Готовых ISO в репозитории и GitHub Releases нет. Для [локальной сборки](#сборка) нужны Linux amd64 и отдельно полученный Oracle JRE 8u121. Остальные компоненты загружает сборщик.
+IPMI Mini builds a bootable, RAM-only environment for legacy baseboard management controllers (BMCs) that launch a remote KVM console through Java Web Start. A typical example is JViewer on AMI MegaRAC SP. Boot a VM from the ISO, download a JNLP file in Firefox and open it from the top panel. No virtual hard disk is required.
 
-Результат — `artifacts/IPMI-Mini-1.1.3.iso` размером около 295 МиБ. После выключения или перезагрузки ВМ исчезают скачанные JNLP, журналы, настройки сети и браузера, а также добавленные исключения Java.
+> **Use an isolated management network.** The browser and Java runtime are deliberately old. Restrict connectivity to the BMCs and services you need. Do not use this VM for general browsing. A reboot discards downloads, logs, network settings, browser changes and Java exceptions.
 
-> Используйте ВМ только в изолированной сети управления. Firefox и Java в этом образе устарели. Ограничьте доступ ВМ необходимыми BMC и сетевыми службами. Не используйте браузер для обычной работы в интернете.
+**Source only.** This project does not publish ISOs or provide binary releases on GitHub. [Build the ISO locally](#build-the-iso) on Linux amd64 with your own Oracle JRE archive. The default result is `artifacts/IPMI-Mini-1.1.3.iso` (about 295 MiB).
 
-## Лицензия
+## What is inside
 
-Код IPMI Mini, документация и собственные значки панели распространяются по [лицензии MIT](LICENSE). Условия для Oracle Java, Firefox, пакетов Debian и других зависимостей приведены в [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Лицензия проекта не даёт разрешения на распространение всех компонентов собранного образа.
-
-Шесть значков панели созданы для проекта. В [скрипте сборки](build-ipmi-mini-tools.sh) перед каждым блоком PNG приведён исходный SVG. Значки приложений в списке окон могут отличаться от кнопок панели.
-
-## Исправления в 1.1.x
-
-- В 1.1.3 JWM удерживает заголовок **Java Control Panel** ниже верхней панели, когда Java задаёт положение окна. Правило применяется только к этому окну.
-- В 1.1.2 у значков **Restart...** и **Shut down...** в меню питания одинаковые размеры, отступы и толщина линий.
-- С версии 1.1.1 при перемещении указателя между окнами ввод остаётся в активном окне. Чтобы переключиться, щёлкните по другому окну или нажмите **Alt+Tab**.
-
-Для перехода с предыдущей версии завершите сеансы JViewer, выключите ВМ, подключите `IPMI-Mini-1.1.3.iso` вместо прежнего ISO и включите ВМ. Настройки текущего сеанса при этом исчезнут.
-
-## Что изменилось в 1.1
-
-- Слева от часов появился текущий IPv4-адрес ВМ. Нажмите на него или на **No IPv4**, чтобы открыть [настройки сети](#статический-ipv4).
-- В **IPMI → Network settings...** можно задать адрес, префикс, шлюз и DNS через графическую форму. **Use DHCP** возвращает автоматическую настройку. После перезагрузки ВМ снова запрашивает адрес по DHCP.
-- Для сборки кнопки нужны GCC, pkg-config и заголовки GTK 3. Если остался кэш версии 1.0, при первой сборке 1.1 разрешите загрузку пакета `yad_0.40.0-1+b1_amd64.deb`.
-- Сборщик сохраняет ISO в `artifacts/`. Весь каталог исключён из Git.
-
-## Что входит в образ
-
-| Компонент | Назначение |
+| Component | Purpose |
 | --- | --- |
-| Debian 12 amd64, ядро 6.1.0-35-amd64 | Минимальная система в initramfs с загрузкой через ISOLINUX в режиме BIOS |
-| X.Org, JWM, xterm | Графическая среда, панель запуска и терминал |
-| Firefox 52.8.0 ESR, русский интерфейс | Открытие веб-интерфейса BMC и загрузка JNLP |
-| Oracle JRE 8u121 | Java Web Start, Java Control Panel и Java Cache Viewer |
-| open-vm-tools 12.2.0 | Служба `vmtoolsd` и модули сведений о гостевой ОС, управления питанием и синхронизации времени, плагины resolutionKMS и resolutionSet |
-| Сеть IPv4 | DHCP при загрузке, графический диалог YAD (GTK 3) для ручной настройки |
+| Debian Live 12.11.0 amd64, Linux 6.1.0-35-amd64 | Selected files and drivers in an initramfs, BIOS boot with ISOLINUX |
+| X.Org, JWM, xterm | Window manager, launcher panel and terminal |
+| Firefox 52.8.0 ESR | BMC web interface and JNLP downloads. The pinned build has a Russian interface |
+| Oracle JRE 8u121 | Java Web Start, Java Control Panel and Java Cache Viewer |
+| open-vm-tools 12.2.0 | Guest information, power operations, time synchronization and display resizing |
+| IPv4, YAD and GTK 3 | DHCP on boot, optional static address and a live IPv4 button |
 
-Образ рассчитан на запуск файлов JNLP. Плагин Java для встроенных в страницу апплетов не настраивается. Список исключений Java при каждой загрузке пуст.
+The panel and project dialogs are in English. The image uses downloaded JNLP files. It does not configure a browser applet plug-in or ship trusted sites.
 
-## Сборка
+## Build the ISO
 
-### 1. Подготовьте Linux
+### 1. Prepare Linux
 
-Используйте Debian или Ubuntu amd64 и рабочий каталог на локальной файловой системе Linux с поддержкой символических и жёстких ссылок. Для первой сборки выделите около 10 ГиБ свободного места. Основной исходный файл — Debian Live XFCE 12.11.0 размером около 3 ГиБ. В итоговый ISO попадают только выбранные компоненты.
+Use Debian or Ubuntu amd64 with around 10 GiB of free space on a native Linux filesystem supporting symbolic and hard links. The first download includes the roughly 3 GiB Debian Live XFCE image. Only selected components go into the final ISO.
 
-Установите зависимости на машине сборки.
+Install the build dependencies once.
 
 ```bash
 sudo apt-get update
 sudo apt-get install -y ca-certificates curl xorriso squashfs-tools cpio pigz bzip2 dpkg tar gzip gcc pkg-config libgtk-3-dev
 ```
 
-GCC, pkg-config и заголовки GTK 3 нужны только на машине сборки для компиляции кнопки IPv4. В гостевой системе кнопка использует те же библиотеки GTK 3, что и диалог настройки сети.
+GCC, pkg-config and the GTK 3 headers build the IPv4 panel button. They are only required on the build host.
 
-### 2. Подготовьте Oracle JRE
+### 2. Supply Oracle JRE 8u121
 
-Ознакомьтесь с [условиями Oracle](https://www.oracle.com/downloads/licenses/binary-code-license.html). Если они подходят для вашего сценария, самостоятельно примите их и скачайте из [архива Oracle Java SE 8](https://www.oracle.com/java/technologies/javase/javase8-archive-downloads.html) пакет **Java SE Runtime Environment 8u121 → Linux x64**. Нужен файл `jre-8u121-linux-x64.tar.gz`. Положите его рядом с [build-ipmi-mini-tools.sh](build-ipmi-mini-tools.sh) без распаковки. Серверный JRE и JDK для этого скрипта не подходят.
+Review the [Oracle license terms](https://www.oracle.com/downloads/licenses/binary-code-license.html). If they cover your use, obtain **Java SE Runtime Environment 8u121 → Linux x64** from the [Oracle Java SE 8 archive](https://www.oracle.com/java/technologies/javase/javase8-archive-downloads.html) and accept the applicable terms yourself. Use the original `jre-8u121-linux-x64.tar.gz`, not the Server JRE or JDK. Leave the file compressed.
 
-Скрипт сверяет архив с ожидаемой SHA-256. Для ручной проверки выполните команду в каталоге проекта.
+The builder checks its SHA-256. To check manually, run the following in the archive directory.
 
 ```bash
 echo '30bf5fbac0cfbc9201cac1d6973dbc96e5f55043ab315eda8c7aeb23df4f2644  jre-8u121-linux-x64.tar.gz' | sha256sum -c -
 ```
 
-### 3. Соберите ISO
+### 3. Run the builder
 
-Запустите скрипт из корня проекта от обычного пользователя. Права root нужны только для установки зависимостей.
+Keep the **whole repository** together. The script locates `assets/icons/`, `manifests/` and `src/` relative to itself. Paths for the JRE, cache and output are relative to the directory you run it from. Run as a regular user. From the project root, with the JRE archive beside the script, use
 
 ```bash
 bash build-ipmi-mini-tools.sh
 ```
 
-Если архив хранится отдельно, передайте путь первым аргументом.
+If you keep Java outside the project, pass the path explicitly.
 
 ```bash
 bash build-ipmi-mini-tools.sh "$HOME/Downloads/jre-8u121-linux-x64.tar.gz"
 ```
 
-Скрипт не загружает Oracle JRE. Он загружает Debian Live, Firefox и пакеты Debian в `./cache/`, проверяет SHA-256, извлекает ядро и нужные файлы, формирует initramfs и собирает ISO. В конце он проверяет загрузочную запись BIOS и ограничение в 512 МиБ, затем выводит путь, размер и SHA-256 готового файла.
+The builder fetches Debian Live, Firefox and Debian packages, verifies hashes, assembles the filesystem, compresses it and checks the BIOS entry and 512 MiB limit. It prints the final path, size and SHA-256. The JRE is never downloaded by the script.
 
-При повторной сборке SHA-256 самого ISO может измениться из-за метаданных файлов и времени сборки. Для проверки копии на другом компьютере используйте сумму конкретной сборки.
+### Repeat or offline builds
 
-### Повторная сборка и параметры
-
-Каталог `artifacts/` создаётся автоматически. Существующий ISO скрипт не перезаписывает. Чтобы сохранить обе сборки и использовать заполненный кэш без доступа к сети, задайте новое имя.
+Existing images are never overwritten. Choose a new filename and use a fully populated cache to build without network access.
 
 ```bash
 OUTPUT=IPMI-Mini-1.1.3-v2.iso bash build-ipmi-mini-tools.sh --offline
 ```
 
-| Параметр | Поведение |
+| Argument or variable | Meaning |
 | --- | --- |
-| `--help` | Вывести справку |
-| `--offline` | Использовать только локальный кэш. При отсутствии файла сборка прерывается |
-| `CACHE_DIR` | Каталог кэша, по умолчанию `./cache` |
-| `OUTPUT` | Имя файла внутри `artifacts/` с расширением `.iso` без пути, по умолчанию `IPMI-Mini-1.1.3.iso` |
-| Путь к JRE | Указывается после `--offline`, если этот флаг используется. Архив Java нужен при каждой сборке |
-
-Пример с отдельным кэшем и архивом Java вне репозитория.
+| `--help` | Print usage without starting a build |
+| `--offline` | Fail if a required cache file is missing. Hash checks still apply |
+| `CACHE_DIR` | Download directory, default `./cache` |
+| `OUTPUT` | Filename ending in `.iso` without a directory, default `IPMI-Mini-1.1.3.iso` inside `./artifacts/` |
+| JRE archive | Optional path after the flags. The archive is required for every build |
 
 ```bash
 CACHE_DIR="$HOME/.cache/ipmi-mini" OUTPUT=IPMI-test.iso \
   bash build-ipmi-mini-tools.sh "$HOME/Downloads/jre-8u121-linux-x64.tar.gz"
 ```
 
-## Загрузка в VMware ESXi
+## Boot on VMware ESXi
 
-1. Загрузите ISO в datastore и создайте виртуальную машину.
-2. Задайте параметры из таблицы. Виртуальный диск создавать не требуется.
-3. Подключите ISO как **Datastore ISO file** в настройках CD/DVD и включите **Connect at power on**.
-4. Откройте консоль ВМ и включите питание. Убедитесь, что загрузчик показывает `IPMI Mini 1.1.3`. При приглашении `boot:` нажмите Enter или дождитесь автоматической загрузки. Если графический интерфейс не появился, перезапустите ВМ, введите `vesa` и нажмите Enter.
+Upload the local ISO to a private datastore. Create a diskless VM with the settings below. Select **Datastore ISO file** for the CD/DVD drive and enable **Connect at power on**. Open the console and start the VM. At the `IPMI Mini 1.1.3` prompt, press Enter or wait three seconds. If the graphics session fails, reboot and enter `vesa`.
 
-| Параметр | Рекомендация |
+| Setting | Recommended value |
 | --- | --- |
-| Гостевая ОС | Debian Linux 64-bit или Other Linux (64-bit) на ESXi 6.5 |
-| Прошивка | BIOS |
-| Видеопамять | 32 МБ для одного дисплея |
-| Процессор | 2 vCPU |
-| Оперативная память | 3 ГБ. В QEMU загрузка прошла с 2 ГБ, с 1 ГБ распаковка initramfs завершилась ошибкой |
-| Сетевой адаптер | Один E1000E в изолированной сети управления. DHCP необязателен |
+| Guest OS | Debian Linux 64-bit or Other Linux (64-bit) on ESXi 6.5 |
+| Firmware | BIOS |
+| Display | One monitor, 32 MB video memory |
+| CPU and memory | 2 vCPUs and 3 GB RAM. A previous 1 GB test failed while unpacking the initramfs |
+| Network | One E1000E on the management network. DHCP is optional |
 | CD/DVD | `artifacts/IPMI-Mini-1.1.3.iso` |
 
-При обнаружении VMware система запускает `vmtoolsd`. После загрузки проверьте в ESXi состояние VMware Tools и IP-адрес. В образ включены системная служба и модуль изменения разрешения из пакета `open-vm-tools-desktop`. Общий буфер обмена и перетаскивание файлов не включены.
+On VMware, check the guest IP and VMware Tools status on the host. The image includes the system service and display plug-in. Clipboard sharing and drag and drop are disabled.
 
-### Верхняя панель
+### Top panel
 
-| Кнопка | Действие |
+| Control | Action |
 | --- | --- |
-| IPMI | Открывает меню приложений, настройки сети и экрана, терминал |
-| Firefox | Открывает браузер |
-| Open JNLP | Запускает последний скачанный файл JNLP |
-| Java | Открывает Java Control Panel |
-| IPv4 слева от часов | Показывает адрес ВМ и открывает диалог настройки сети. Если адрес ещё не назначен, кнопка показывает **No IPv4** |
-| Кнопка питания справа от часов | Открывает меню перезагрузки и выключения IPMI Mini |
+| IPMI | Applications, network and display settings, terminal |
+| Firefox | Open the browser |
+| Open JNLP | Launch the most recently modified JNLP in `~/Downloads` |
+| Java | Open Java Control Panel |
+| IPv4, left of the clock | Show the guest address or **No IPv4**. Click to open network settings |
+| Power, right of the clock | Restart or shut down the guest |
 
-### Статический IPv4
+### Static IPv4
 
-Для ручной настройки нужен **один сетевой адаптер**. Если адаптеров несколько, каждый использует DHCP. На панели отображается первый IPv4-адрес активного интерфейса, кроме петлевого.
+Click the address or **No IPv4**, or choose **IPMI → Network settings...**. The button refreshes every two seconds. Manual configuration requires one network adapter. With multiple adapters, each uses DHCP and the panel shows the first IPv4 address on an active non-loopback interface.
 
-Нажмите на адрес или **No IPv4** слева от часов либо откройте **IPMI → Network settings...**. Окно показывает режим, имя адаптера и действующие настройки. Кнопка на панели обновляется каждые две секунды.
+1. Close active JViewer sessions. Changing the network can disconnect them.
+2. Enter a free **IPv4 address** for the VM, distinct from the BMC address.
+3. Enter **Prefix length (1-32)**. Use **24** for a subnet mask of `255.255.255.0`.
+4. Enter a **Gateway** on the same subnet and an IPv4 **DNS server** if needed. Leave both blank to clear them when accessing the BMC by IP on the same subnet.
+5. Click **Apply static**, review the values and select **Apply**. **Cancel** returns to the form without changing the network.
 
-1. Завершите активные сеансы JViewer. Смена адреса может разорвать соединения.
-2. В поле **IPv4 address** укажите свободный адрес ВМ. Адрес BMC должен быть другим.
-3. В поле **Prefix length (1-32)** укажите длину префикса. Для маски `255.255.255.0` введите **24**.
-4. Введите шлюз в той же подсети в поле **Gateway (optional)** и IPv4-адрес DNS-сервера в **DNS server (optional)**. Если открываете BMC по IP в той же подсети, оба поля можно оставить пустыми. При применении пустые поля очищают прежние значения.
-5. Нажмите **Apply static**, проверьте параметры и подтвердите кнопкой **Apply**. Кнопка **Cancel** в окне подтверждения возвращает к форме без изменения сети.
+Invalid input leaves the previous configuration intact. If applying the configuration fails, the service restarts DHCP. Choose **Use DHCP → Apply** to request a lease manually. A DHCP server is required for a lease. DHCP starts again at every boot.
 
-При ошибке ввода форма откроется с пояснением, прежние настройки сохранятся. При системной ошибке применения ВМ заново запускает DHCP. Чтобы вернуться к автоматической настройке вручную, нажмите **Use DHCP → Apply**. Получение адреса требует доступного DHCP-сервера. Для проверки снова откройте **IPMI → Network settings...**.
+### Display and VMRC
 
-### Завершение работы
+In VMRC on Windows select **Preferences → Display → VM Window Resize → Autofit Guest**. Boot with Enter, resize the window and allow a few seconds. Use 32 MB of video memory. With 4 MB, the list of modes can be limited.
 
-Сначала закройте JViewer. Нажмите кнопку питания справа от часов, затем **Restart...** для перезагрузки или **Shut down...** для выключения. Подтвердите выбранное действие в диалоге. По умолчанию выбран **Cancel**. Закрытие окна или ожидание 30 секунд отменяет запрос.
+For manual selection, decline image scaling in the ESXi console and choose **IPMI → Screen resolution**. Look under **More...** for additional modes. Choose **Keep** within 15 seconds. **Revert**, closing the dialog or waiting returns to the previous mode. Selecting the current resolution locks it. **Preferred mode → Keep** resumes automatic resizing.
 
-Действие касается только виртуальной машины IPMI Mini. Сервер, к которому вы подключились через BMC, продолжит работать. При перезагрузке временные файлы и настройки пропадут. Оставьте ISO подключённым, чтобы ВМ загрузилась снова.
+The menu reads `xrandr --query`. With multiple displays it shows information without reconfiguring them. Run `xrandr --current` to inspect modes or `ipmi-display 1024x768` to request a supported resolution with the same rollback timer. Client-side scaling does not change the guest resolution. If the client keeps resizing the guest, disable automatic fitting in the client.
 
-### Автоматическая подстройка в VMRC
+### Boot modes
 
-В VMRC для Windows выберите **Preferences → Display → VM Window Resize → Autofit Guest**. Загрузитесь по Enter и измените размер окна. Подождите несколько секунд. Для одного монитора оставьте 32 МБ видеопамяти. При 4 МБ список доступных разрешений может быть ограничен.
+Start typing the mode at `boot:` within three seconds, then press Enter. The selection applies to one boot.
 
-В режимах Enter и esxi65 системная служба vmtoolsd принимает запросы через resolutionKMS. Скрипт `ipmi-resize` читает текущий размер из геометрии выхода XRandR, даже если исходный режим уже исчез из списка. Пользовательский агент vmusr нужен только в режиме x11. Отладочное логирование VMware Tools отключено.
-
-### Ручной выбор разрешения
-
-1. В консоли ESXi при предложении масштабировать изображение выберите **No**, чтобы увидеть фактическое разрешение гостевой ОС.
-2. В верхнем левом углу нажмите **IPMI → Screen resolution**. Пункт **Current** показывает текущий режим. Если список длинный, оставшиеся режимы находятся в **More...**.
-3. Выберите разрешение, например **1024x768**. В течение 15 секунд нажмите **Keep**, чтобы сохранить его до перезагрузки. **Revert**, закрытие диалога или отсутствие ответа возвращают предыдущий режим.
-4. **Preferred mode** запрашивает предпочтительное разрешение монитора и после подтверждения снова разрешает локальную автоподстройку. Выбор текущего режима фиксирует его без изменения размера.
-
-Список формируется при каждом открытии меню по выводу `xrandr --query`. Доступные режимы зависят от видеоадаптера. Если подключено несколько дисплеев, меню показывает диагностическую информацию и не перестраивает их. В терминале можно посмотреть `xrandr --current` и применить поддерживаемый режим командой `ipmi-display 1024x768` с тем же таймером возврата.
-
-При ручном выборе приостанавливается локальный скрипт `ipmi-resize`. Если клиент VMware продолжает менять размер, отключите подгонку гостевой ОС в самом клиенте, когда такая настройка доступна. Масштабирование картинки в браузере не меняет число пикселей внутри гостевой ОС.
-
-### Режимы загрузки и ESXi 6.5
-
-При появлении приглашения `boot:` начните вводить название режима в течение трёх секунд и нажмите Enter. Режим выбирается заново при каждой загрузке.
-
-| Ввод | Режим |
+| Mode | Behavior |
 | --- | --- |
-| Enter или `ipmi` | Стандартная загрузка, VMware Tools определяет гостевую систему автоматически |
-| `esxi65` | Для ВМ с профилем **Other Linux (64-bit)**. VMware Tools сообщает хосту обобщённый тип Linux вместо точного имени Debian |
-| `x11` | Альтернативный режим через драйвер VMware для X.Org и модуль resolutionSet |
-| `vesa` | Базовая графика для восстановления изображения. Автоподстройка не предусмотрена |
+| Enter or `ipmi` | Automatic OS detection, system vmtoolsd with resolutionKMS |
+| `esxi65` | Reports Other Linux (64-bit) for older VMware profiles. The guest still runs Debian 12 |
+| `x11` | Alternative VMware X.Org driver and user agent with resolutionSet |
+| `vesa` | Basic recovery graphics without automatic resizing |
 
-Профиль Debian 12 отсутствует в ESXi 6.5. В режиме `esxi65` перед запуском vmtoolsd в секцию `[guestosinfo]` файла `/etc/vmware-tools/tools.conf` добавляются `short-name=otherlinux-64` и `long-name=Other Linux (64-bit)`. Это меняет только сведения, передаваемые VMware Tools. Гостевая ОС остаётся Debian 12, аппаратная конфигурация ВМ не меняется. Проверьте результат после запуска Tools в интерфейсе хоста. Чтобы вернуть точное определение ОС, загрузитесь обычным способом.
+ESXi 6.5 lacks a Debian 12 profile. The `esxi65` mode sets `short-name=otherlinux-64` and `long-name=Other Linux (64-bit)` in the `[guestosinfo]` section of `/etc/vmware-tools/tools.conf`. To make this the default in a custom build, change `DEFAULT ipmi` to `DEFAULT esxi65` in `write_boot_menu` and choose a new output name.
 
-Если для всех ваших ВМ нужен этот профиль, в блоке `isolinux.cfg` скрипта замените `DEFAULT ipmi` на `DEFAULT esxi65` и соберите образ под новым именем. Для диагностики проверьте `cat /proc/cmdline`, `cat /etc/vmware-tools/tools.conf`, `ps | grep vmtoolsd`, `cat ~/vmusr.log` (только x11) и `xrandr --query`.
+In the default and `esxi65` modes, `ipmi-resize` reads the current XRandR output geometry even if the old mode has disappeared. Only `x11` runs the user agent. Inspect `/proc/cmdline`, `/etc/vmware-tools/tools.conf`, `ps | grep vmtoolsd` and, in `x11`, `~/vmusr.log`.
 
-## Работа с JViewer
+## Use JViewer
 
-1. Дождитесь автоматического запуска Firefox, откройте веб-интерфейс BMC и войдите в него.
-2. Запустите удалённую консоль в интерфейсе BMC. Если Firefox предложит выбрать приложение, выберите сохранение файла JNLP в `~/Downloads`.
-3. Нажмите **Open JNLP** на верхней панели или **Ctrl+Alt+J**. Будет открыт самый новый по времени изменения файл JNLP из `~/Downloads`. Если работаете с несколькими BMC, проверьте, какой файл скачан последним.
-4. Если Java заблокировала приложение из-за сертификата, проверьте дату в ВМ и адрес в поле **Location**. Только для доверенного BMC откройте **Java → Security → Edit Site List → Add** и укажите точный адрес с протоколом и портом, например `http://192.168.10.20:80`. Подтвердите изменения и заново скачайте JNLP.
-5. Если браузер или консоль ESXi перехватывает сочетание клавиш, используйте кнопки на панели или меню **IPMI**.
+1. Wait for Firefox to start, open the trusted BMC web interface and sign in.
+2. Start the remote console on the BMC. Save the JNLP to `~/Downloads`.
+3. Check which file is newest if you use more than one BMC. Click **Open JNLP** or press **Ctrl+Alt+J**.
+4. If Java blocks the application, verify the guest clock, certificate and **Location**. Only for a trusted BMC, choose **Java → Security → Edit Site List → Add** and enter its exact URL including the scheme and port. Download a fresh JNLP after saving the change. Keep certificate checks enabled.
 
-| Клавиши | Действие |
+If the host intercepts shortcuts, use the panel or **IPMI** menu.
+
+| Shortcut | Action |
 | --- | --- |
-| Ctrl+Alt+J | Открыть последний скачанный JNLP |
-| Ctrl+Alt+V | Открыть Java Cache Viewer |
-| Ctrl+Alt+T | Открыть терминал |
-| Alt+Tab | Переключить окно |
-| Alt+F4 | Закрыть активное окно |
+| Ctrl+Alt+J | Open the latest JNLP |
+| Ctrl+Alt+V | Java Cache Viewer |
+| Ctrl+Alt+T | Terminal |
+| Alt+Tab | Switch windows |
+| Alt+F4 | Close the active window |
 
-Чтобы открыть конкретный файл и увидеть сообщения Java в терминале, подставьте его фактическое имя с учётом регистра.
+To select a specific file, use its exact filename. Java Web Start requires `-verbose` in this image.
 
 ```bash
 ls -lt ~/Downloads
 javaws -verbose "$HOME/Downloads/jviewer.jnlp"
 ```
 
-## Диагностика
+### Shut down
 
-| Симптом | Что проверить |
+Close JViewer first. Use the power button, select **Restart...** or **Shut down...**, then confirm. The default **Cancel**, closing the dialog or waiting 30 seconds cancels the request. This affects the IPMI Mini VM only. Leave the ISO connected to boot again.
+
+## Troubleshooting
+
+| Symptom | Check |
 | --- | --- |
-| `SHA-256 не совпадает` | Проверьте имя и источник файла. Повреждённый файл кэша удалите и повторите сборку с сетью. Для JRE нужен исходный архив 8u121 |
-| `unsquashfs` сообщает `Too many open files` | На машине сборки проверьте `ulimit -Sn` и `ulimit -Hn`. Если жёсткий лимит позволяет, выполните `ulimit -Sn 8192` в той же оболочке и повторите сборку |
-| `Initramfs unpacking failed: write error` и `Kernel panic` | Выключите ВМ и увеличьте память до 3 ГБ |
-| Нет доступа к BMC | Проверьте подключение адаптера, VLAN, DHCP, адрес и маршрут |
-| JViewer не открывается | Скачайте свежий JNLP, проверьте время, список исключений и `~/java.log` |
-| ESXi не видит VMware Tools | Проверьте процесс `vmtoolsd` и журнал `/var/log/vmtoolsd-console.log` |
-
-Команды для терминала внутри Live ISO.
+| `SHA-256 mismatch` | Check the source and exact release. Replace a corrupt cache entry or supply the original JRE archive |
+| `Too many open files` in unsquashfs | Check `ulimit -Sn` and `ulimit -Hn`. If the hard limit allows, retry with `ulimit -Sn 8192` |
+| Initramfs unpacking fails | Increase guest memory to 3 GB |
+| BMC unreachable | Adapter connection, VLAN, address, route and DNS |
+| JViewer will not start | Fresh JNLP, date, Java exception list and `~/java.log` |
+| VMware Tools unavailable | Check vmtoolsd and its console log |
 
 ```bash
 ip -4 addr
@@ -238,26 +195,43 @@ pidof vmtoolsd
 tail -n 50 /var/log/vmtoolsd-console.log
 ```
 
-До первого добавления исключения или запуска приложения соответствующих файлов может ещё не быть. Перед передачей журналов удалите из них данные сеанса BMC.
+Some files appear only after first use. Never share credentials, session URLs or unredacted logs.
 
-## Проверка локальной сборки
+## Verify a local build
 
-Сборщик проверяет SHA-256 входных файлов, отсутствие готового списка исключений Java, загрузочную запись BIOS и ограничение в 512 МиБ. Контрольная сумма ISO зависит от времени сборки. Чтобы проверить свою копию после переноса, сохраните сумму рядом с образом и выполните проверку в том же каталоге.
+Timestamps can change the ISO hash between builds. Record the checksum for the specific copy you intend to use. Check it after transfer with the second command.
 
 ```bash
-cd artifacts
-sha256sum IPMI-Mini-1.1.3.iso > IPMI-Mini-1.1.3.iso.sha256
-sha256sum -c IPMI-Mini-1.1.3.iso.sha256
+(cd artifacts && sha256sum IPMI-Mini-1.1.3.iso > IPMI-Mini-1.1.3.iso.sha256)
+(cd artifacts && sha256sum -c IPMI-Mini-1.1.3.iso.sha256)
 ```
 
-Для пробной загрузки без диска из корня проекта при наличии QEMU выполните команду
+Optional smoke test from the project root with QEMU installed
 
 ```bash
 qemu-system-x86_64 -m 3072 -smp 2 -nic user,model=e1000e,restrict=on -boot d -cdrom artifacts/IPMI-Mini-1.1.3.iso
 ```
 
-В предыдущих локальных сборках 1.1.x в QEMU проверены загрузка без диска, DHCP и статический IPv4, фокус окон, меню питания и положение Java Control Panel. Автоподстройку VMRC на ESXi 6.5 проверяли отдельно на сборке Autofit с 32 МБ видеопамяти. Проверка QEMU не подтверждает работу с конкретным BMC и JViewer.
+Earlier 1.1.x builds were tested in QEMU for diskless boot, DHCP, static IPv4, window focus, guest power actions and Java Control Panel placement. VMRC autofit was confirmed separately on ESXi 6.5 with the Autofit build, 32 MB of video memory and one display. QEMU cannot confirm VMRC requests or compatibility with a specific BMC.
 
-## Участие в проекте
+## Changes in 1.1.x
 
-В изменения включайте только исходники и документацию, которые вправе распространять. Не прикладывайте к коммитам, выпускам и обсуждениям ISO, архивы Java и Firefox, кэш, реальные JNLP, журналы сеансов и учётные данные. Для примеров используйте вымышленные значения. Стандартные локальные каталоги `artifacts/` и `cache/` исключены в [.gitignore](.gitignore).
+- **1.1.3** keeps the Java Control Panel title bar below the tray.
+- **1.1.2** aligns the two power menu icons.
+- **1.1.1** changes focus on click or Alt+Tab instead of pointer movement.
+- **1.1** adds the live IPv4 button and graphical network settings. An old 1.0 cache needs the YAD package from an online build.
+
+To upgrade, close JViewer, shut down the VM, replace the mounted ISO and start the VM. Session settings are temporary.
+
+## Source layout and license
+
+[MIT](LICENSE) covers the project code, documentation and original icons. See [Third-party notices](THIRD_PARTY_NOTICES.md) for separate terms. The project license does not authorize redistribution of all software in a built ISO.
+
+| Path | Contents |
+| --- | --- |
+| [build-ipmi-mini-tools.sh](build-ipmi-mini-tools.sh) | Build stages, guest scripts and configuration |
+| [assets/icons](assets/icons/) | Editable SVGs and the six corresponding PNGs included in the guest |
+| [manifests](manifests/) | Debian packages, selected paths, library mappings and kernel modules |
+| [src/ipmi-address.c](src/ipmi-address.c) | GTK 3 IPv4 panel button |
+
+See [project maintenance notes](AGENTS.md) for testing and icon updates. Contribute only source material you have the right to share. Keep ISOs, Java and Firefox archives, cache files, JNLPs, logs and credentials out of commits, releases and issue reports. Use fictional examples.

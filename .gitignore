@@ -1,0 +1,15 @@
+.DS_Store
+/artifacts/
+/cache/
+/.ipmi-build.*/
+*.[iI][sS][oO]
+*.tar.*
+*.tgz
+*.deb
+*.zip
+*.[jJ][nN][lL][pP]
+*.log*
+.env*
+*.key
+*.pem
+exception.sites
